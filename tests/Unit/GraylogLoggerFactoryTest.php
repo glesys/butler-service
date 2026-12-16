@@ -9,7 +9,10 @@ use Butler\Service\Logging\GraylogLoggerFactory;
 use Butler\Service\Tests\TestCase;
 use Gelf\Message;
 use Gelf\Transport\UdpTransport;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\ItemNotFoundException;
 use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class GraylogLoggerFactoryTest extends TestCase
 {
@@ -40,5 +43,27 @@ class GraylogLoggerFactoryTest extends TestCase
         $factory = new GraylogLoggerFactory($config);
         $logger = $factory($config);
         $logger->info('Testing');
+    }
+
+    #[DataProvider('emptyMessageProvider')]
+    public function test_replaces_empty_message(array $context, string $expectedMessage)
+    {
+        $transport = Mockery::mock(UdpTransport::class);
+        $transport->expects()->send(Mockery::capture($sentMessage));
+
+        app()->bind(UdpTransport::class, fn () => $transport);
+
+        Log::channel('graylog')->error('', $context);
+
+        $this->assertSame($expectedMessage, $sentMessage->getShortMessage());
+    }
+
+    public static function emptyMessageProvider(): array
+    {
+        return [
+            'exception in context' => [['exception' => new ItemNotFoundException()], ItemNotFoundException::class],
+            'non-throwable exception in context' => [['exception' => 'foobar'], '(empty message)'],
+            'no exception in context' => [[], '(empty message)'],
+        ];
     }
 }
