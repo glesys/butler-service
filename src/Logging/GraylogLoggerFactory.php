@@ -11,6 +11,8 @@ use Gelf\Transport\UdpTransport;
 use Monolog\Formatter\GelfMessageFormatter;
 use Monolog\Handler\GelfHandler;
 use Monolog\Logger;
+use Monolog\LogRecord;
+use Throwable;
 
 /**
  * @codeCoverageIgnore
@@ -32,8 +34,22 @@ class GraylogLoggerFactory
                 $record['extra']['trace_id'] = Auditor::correlationId();
 
                 return $record;
-            });
+            })
+            ->pushProcessor($this->replaceEmptyMessage(...));
 
         return new Logger('', [$handler]);
+    }
+
+    private function replaceEmptyMessage(LogRecord $record): LogRecord
+    {
+        if ($record->message !== '') {
+            return $record;
+        }
+
+        $exception = $record->context['exception'] ?? null;
+
+        return $record->with(
+            message: $exception instanceof Throwable ? $exception::class : '(empty message)',
+        );
     }
 }
