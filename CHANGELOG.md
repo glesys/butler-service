@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [0.32.1] - 2026-12-16
+
 ### Fixed
 - Make sure the short message is set when logging to Graylog. Use class of exception or "(empty message)" as replacements.
 
